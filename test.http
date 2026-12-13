@@ -1,0 +1,237 @@
+### 正常情况：添加用户成功
+POST http://localhost:8080/user/add
+Content-Type: application/json
+
+{
+  "name": "梁熙哲",
+  "age": 20,
+  "email": "liangxz@qq.com"
+}
+
+### 异常情况：参数校验失败
+POST http://localhost:8080/user/add
+Content-Type: application/json
+
+{
+  "name": "",
+  "age": 15,
+  "email": "abc"
+}
+
+### 组合1：工单号模糊 + 状态精确
+GET http://localhost:8080/workorder/page?pageNum=1&pageSize=5&workOrderNo=WO2026&status=待排产
+
+### 组合2：优先级上限 + 第2页（每页2条）
+GET http://localhost:8080/workorder/page?pageNum=2&pageSize=2&maxPriority=5
+
+### 用例1 正常-新增工序
+POST http://localhost:8080/api/process
+Content-Type: application/json
+
+{
+  "workOrderNo": "WO20261111001",
+  "processSeq": 40,
+  "processCode": "QC",
+  "processName": "质检",
+  "standardMinutes": 25,
+  "resourceType": "LINE"
+}
+
+### 用例2 正常-工序分页查询
+GET http://localhost:8080/api/process/page?pageNum=1&pageSize=5&workOrderNo=WO20261111001
+
+### 用例3 正常-排产任务提交
+POST http://localhost:8080/api/schedule/submit
+Content-Type: application/json
+
+{
+  "strategyType": "RULE_HEURISTIC",
+  "orderScope": "WO20261111001,WO20261111002",
+  "priorityWeight": 0.4,
+  "dueToleranceHours": 8,
+  "changeoverPenalty": 1.5,
+  "submitUser": "梁熙哲"
+}
+
+### 用例4 异常-参数缺失（工序名称为空）
+POST http://localhost:8080/api/process
+Content-Type: application/json
+
+{
+  "workOrderNo": "WO20261111001",
+  "processSeq": 50,
+  "processCode": "TEST",
+  "processName": "",
+  "standardMinutes": 10
+}
+
+### 用例5 异常-重复提交（与用例3完全相同）
+POST http://localhost:8080/api/schedule/submit
+Content-Type: application/json
+
+{
+  "strategyType": "RULE_HEURISTIC",
+  "orderScope": "WO20261111001,WO20261111002",
+  "priorityWeight": 0.4,
+  "dueToleranceHours": 8,
+  "changeoverPenalty": 1.5,
+  "submitUser": "梁熙哲"
+}
+
+### 用例6 异常-工单不存在
+POST http://localhost:8080/api/schedule/submit
+Content-Type: application/json
+
+{
+  "strategyType": "RULE_HEURISTIC",
+  "orderScope": "WO99999999",
+  "submitUser": "梁熙哲"
+}
+
+### 作业9-1 正常：报工录入（写一条报工明细）
+POST http://localhost:8080/api/wage/report
+Content-Type: application/json
+
+{
+  "reportNo": "WB2026102003",
+  "workOrderNo": "WO20261111001",
+  "processSeq": 10,
+  "processName": "裁料",
+  "employeeNo": "E003",
+  "qualifiedQty": 100,
+  "defectQty": 0,
+  "unitPrice": 0.30,
+  "reportDate": "2026-10-30"
+}
+
+### 作业9-2 异常：报工单号重复
+POST http://localhost:8080/api/wage/report
+Content-Type: application/json
+
+{
+  "reportNo": "WB2026102003",
+  "workOrderNo": "WO20261111001",
+  "processSeq": 10,
+  "processName": "裁料",
+  "employeeNo": "E003",
+  "qualifiedQty": 100,
+  "defectQty": 0,
+  "unitPrice": 0.30,
+  "reportDate": "2026-10-30"
+}
+
+### 作业9-3 异常：工单不存在
+POST http://localhost:8080/api/wage/report
+Content-Type: application/json
+
+{
+  "reportNo": "WB2026112502",
+  "workOrderNo": "WO99999999999",
+  "processSeq": 20,
+  "processName": "左缝",
+  "employeeNo": "E001",
+  "qualifiedQty": 100,
+  "defectQty": 0,
+  "unitPrice": 0.50,
+  "reportDate": "2026-11-25"
+}
+
+### 作业9-4 异常：字段校验失败
+POST http://localhost:8080/api/wage/report
+Content-Type: application/json
+
+{
+  "reportNo": "",
+  "workOrderNo": "WO20261111001",
+  "processSeq": 20,
+  "processName": "",
+  "employeeNo": "E001",
+  "qualifiedQty": 100,
+  "defectQty": 0,
+  "unitPrice": 0.0,
+  "reportDate": "2026-11-25"
+}
+
+### 作业9-5 报工明细分页（E001 2026-11）
+GET http://localhost:8080/api/wage/report/page?pageNum=1&pageSize=3&employeeNo=E001&month=2026-11
+
+### 作业9-6 计件工资汇总（2026-11 全部门）
+GET http://localhost:8080/api/wage/summary?month=2026-11
+
+### 作业9-7 计件工资汇总（2026-11 缝制一组）
+GET http://localhost:8080/api/wage/summary?month=2026-11&deptName=缝制一组
+
+### 作业9-8 某人某月工资明细与合计
+GET http://localhost:8080/api/wage/detail?employeeNo=E001&month=2026-11
+
+### 作业9-9 异常：月份格式非法
+GET http://localhost:8080/api/wage/summary?month=2026-1
+
+
+
+### 实验3-1 提交覆盖三张工单的排产任务（复用实验2接口）
+POST http://localhost:8080/api/schedule/submit
+Content-Type: application/json
+
+{
+  "strategyType": "RULE_HEURISTIC",
+  "orderScope": "WO20261111001,WO20261111002,WO20261111003",
+  "priorityWeight": 0.4,
+  "dueToleranceHours": 8,
+  "changeoverPenalty": 1.5,
+  "submitUser": "梁熙哲"
+}
+
+### 实验3-2 启发式排产执行
+POST http://localhost:8080/api/schedule/execute?taskNo=SCH20261207225256869&strategyType=RULE_HEURISTIC
+
+### 实验3-3 查询该任务全部结果
+GET http://localhost:8080/api/schedule/result/all?taskNo=SCH20261207225256869
+
+### 实验3-4 固定策略重跑（自动覆盖旧结果）
+POST http://localhost:8080/api/schedule/execute?taskNo=SCH20261207225256869&strategyType=RULE_FIXED
+
+### 实验3-5 固定策略全部结果
+GET http://localhost:8080/api/schedule/result/all?taskNo=SCH20261207225256869
+
+### 实验3-6 单工单工序明细
+GET http://localhost:8080/api/schedule/result/detail?workOrderNo=WO20261111001
+
+### 实验3-7 单工单结果查询
+GET http://localhost:8080/api/schedule/result?workOrderNo=WO20261111003
+
+
+
+### 异常1 工单缺失：任务号不存在
+POST http://localhost:8080/api/schedule/execute?taskNo=SCH_NOT_EXIST&strategyType=RULE_HEURISTIC
+
+### 异常2 重复排产：对同一任务再执行一次
+POST http://localhost:8080/api/schedule/execute?taskNo=SCH20261207225256869&strategyType=RULE_FIXED
+
+### 异常3 设备不可用（先在Navicat把DEV-CUT-01改为维修，再发此请求）
+POST http://localhost:8080/api/schedule/execute?taskNo=SCH20261207225256869&strategyType=RULE_HEURISTIC
+
+### 异常4 工序冲突：插入重复seq10的工序
+POST http://localhost:8080/api/process
+Content-Type: application/json
+
+{
+  "workOrderNo": "WO20261111003",
+  "processSeq": 10,
+  "processCode": "CUT2",
+  "processName": "重复裁料",
+  "standardMinutes": 55,
+  "resourceType": "DEVICE"
+}
+
+### 异常4-执行（插入后再发）
+POST http://localhost:8080/api/schedule/execute?taskNo=SCH20261207225256869&strategyType=RULE_HEURISTIC
+
+### 异常4-删除（从插入响应里取id替换）
+DELETE http://localhost:8080/api/process/12
+
+### 异常5 插单（先在Navicat把WO002优先级改为1，再发此请求）
+POST http://localhost:8080/api/schedule/execute?taskNo=SCH20261207225256869&strategyType=RULE_HEURISTIC
+
+### 收尾：恢复后用固定策略重跑，回到干净状态
+POST http://localhost:8080/api/schedule/execute?taskNo=SCH20261207225256869&strategyType=RULE_FIXED
