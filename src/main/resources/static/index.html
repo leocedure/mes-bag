@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>箱包 MES 制造执行系统</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    background: #f0f2f5;
+    color: #1f2937;
+    font-size: 14px;
+  }
+  /* ===== 顶部导航 ===== */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: linear-gradient(90deg, #0f4c75, #1b6ca8);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(0,0,0,.15);
+  }
+  .nav-inner {
+    max-width: 1400px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    height: 60px;
+    gap: 8px;
+  }
+  .logo { font-size: 18px; font-weight: 700; white-space: nowrap; margin-right: 16px; }
+  .logo span { color: #7fd1ff; }
+  nav { display: flex; gap: 4px; flex-wrap: wrap; }
+  nav a {
+    color: #d6e8f5;
+    text-decoration: none;
+    padding: 8px 14px;
+    border-radius: 6px;
+    transition: .2s;
+    white-space: nowrap;
+  }
+  nav a:hover { background: rgba(255,255,255,.12); color: #fff; }
+  nav a.active { background: #fff; color: #0f4c75; font-weight: 600; }
+  /* ===== 主体 ===== */
+  main { max-width: 1400px; margin: 24px auto; padding: 0 24px; }
+  .card {
+    background: #fff;
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.06);
+  }
+  .card h2 {
+    font-size: 16px;
+    color: #0f4c75;
+    margin-bottom: 16px;
+    padding-left: 10px;
+    border-left: 4px solid #1b6ca8;
+    line-height: 1.2;
+  }
+  .loading { text-align: center; color: #888; padding: 40px; }
+  .error-box { background: #fff1f0; border: 1px solid #ffa39e; color: #cf1322; padding: 12px 16px; border-radius: 8px; }
+  /* ===== 统计卡片 ===== */
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 20px; }
+  .stat {
+    background: #fff; border-radius: 10px; padding: 18px 20px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.06);
+    border-top: 3px solid #1b6ca8;
+  }
+  .stat .label { color: #6b7280; font-size: 13px; display: block; margin-bottom: 8px; }
+  .stat .num { font-size: 26px; font-weight: 700; color: #0f4c75; display: block; }
+  .stat .unit { font-size: 13px; color: #9ca3af; font-weight: 400; }
+  .stat.green { border-top-color: #389e0d; } .stat.green .num { color: #389e0d; }
+  .stat.red { border-top-color: #cf1322; } .stat.red .num { color: #cf1322; }
+  .stat.orange { border-top-color: #d46b08; } .stat.orange .num { color: #d46b08; }
+  /* ===== 表格 ===== */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid #eef0f3; white-space: nowrap; }
+  th { background: #f7fafc; color: #4b5563; font-weight: 600; }
+  tbody tr:hover { background: #f5fafe; }
+  td .empty, th .empty { color: #9ca3af; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+  .b-green { background: #f6ffed; color: #389e0d; border: 1px solid #b7eb8f; }
+  .b-red { background: #fff1f0; color: #cf1322; border: 1px solid #ffa39e; }
+  .b-orange { background: #fff7e6; color: #d46b08; border: 1px solid #ffd591; }
+  .b-blue { background: #e6f4ff; color: #0f4c75; border: 1px solid #91caff; }
+  .b-gray { background: #f5f5f5; color: #595959; border: 1px solid #d9d9d9; }
+  .b-dark { background: #1f2937; color: #fff; border: 1px solid #1f2937; }
+  /* ===== 控件 ===== */
+  select, button {
+    padding: 8px 14px; border-radius: 6px; border: 1px solid #d1d5db;
+    font-size: 14px; outline: none; background: #fff;
+  }
+  select { min-width: 260px; }
+  button { background: #1b6ca8; color: #fff; border: none; cursor: pointer; transition: .2s; }
+  button:hover { background: #0f4c75; }
+  .toolbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+  .sub-tabs { display: flex; gap: 8px; margin-bottom: 18px; }
+  .sub-tabs button { background: #fff; color: #4b5563; border: 1px solid #d1d5db; }
+  .sub-tabs button.on { background: #1b6ca8; color: #fff; border-color: #1b6ca8; }
+  .link-btn { color: #1b6ca8; cursor: pointer; text-decoration: underline; background: none; border: none; padding: 0; font-size: 14px; }
+  .link-btn:hover { color: #0f4c75; }
+  /* ===== 弹窗 ===== */
+  .modal-mask {
+    position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 200;
+    display: flex; align-items: center; justify-content: center; padding: 24px;
+  }
+  .modal { background: #fff; border-radius: 12px; max-width: 1000px; width: 100%; max-height: 88vh; overflow: auto; padding: 24px; }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .modal-head h3 { color: #0f4c75; }
+  .modal-head .close { cursor: pointer; font-size: 22px; color: #888; background: none; border: none; }
+  .dist-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .dist-row .bar { height: 18px; background: linear-gradient(90deg,#1b6ca8,#7fd1ff); border-radius: 4px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="nav-inner">
+    <div class="logo">箱包<span>MES</span> 制造执行系统</div>
+    <nav id="nav">
+      <a href="#/dashboard">数据看板</a>
+      <a href="#/base">基础数据</a>
+      <a href="#/schedule">智能排产</a>
+      <a href="#/dispatch">派工管理</a>
+      <a href="#/report">车间报工</a>
+      <a href="#/quality">质量检验</a>
+      <a href="#/wage">薪资核算</a>
+      <a href="#/log">系统日志</a>
+    </nav>
+  </div>
+</header>
+<main id="app"></main>
+
+<script>
+const MONTH = '2026-11';
+
+/* ===== 通用请求 ===== */
+async function api(path) {
+  const res = await fetch(path, { headers: { 'Accept': 'application/json' } });
+  const json = await res.json();
+  if (json.code !== 200) throw new Error(json.message || '请求失败');
+  return json.data;
+}
+
+/* ===== 格式化 ===== */
+function fmtDate(v, withTime) {
+  if (!v) return '';
+  const s = String(v).replace('T', ' ');
+  return withTime ? s.substring(0, 16) : s.substring(0, 10);
+}
+function money(v) {
+  const n = Number(v || 0);
+  return n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function resultBadge(r) {
+  const map = { '合格': 'b-green', '不合格': 'b-red', '返工': 'b-orange' };
+  return `<span class="badge ${map[r] || 'b-gray'}">${r}</span>`;
+}
+function levelBadge(l) {
+  const map = { INFO: 'b-blue', WARN: 'b-orange', ERROR: 'b-red', FATAL: 'b-dark', DEBUG: 'b-gray' };
+  return `<span class="badge ${map[l] || 'b-gray'}">${l}</span>`;
+}
+function statusBadge(s) {
+  if (s === '正常') return `<span class="badge b-green">${s}</span>`;
+  if (s === '异常') return `<span class="badge b-red">${s}</span>`;
+  return `<span class="badge b-blue">${s}</span>`;
+}
+
+/* ===== 表格构造 ===== */
+function buildTable(columns, rows) {
+  let html = '<div class="table-wrap"><table><thead><tr>';
+  columns.forEach(c => { html += `<th><span>${c.label}</span></th>`; });
+  html += '</tr></thead><tbody>';
+  if (!rows || rows.length === 0) {
+    html += `<tr><td colspan="${columns.length}"><span class="empty">暂无数据</span></td></tr>`;
+  } else {
+    rows.forEach(r => {
+      html += '<tr>';
+      columns.forEach(c => {
+        const cell = c.render ? c.render(r) : (r[c.key] ?? '');
+        html += `<td><span>${cell === '' || cell == null ? '' : cell}</span></td>`;
+      });
+      html += '</tr>';
+    });
+  }
+  html += '</tbody></table></div>';
+  return html;
+}
+
+function setActiveNav() {
+  const hash = location.hash || '#/dashboard';
+  document.querySelectorAll('#nav a').forEach(a => {
+    a.classList.toggle('active', a.getAttribute('href') === hash);
+  });
+}
+
+/* ===== 视图：数据看板 ===== */
+async function renderDashboard() {
+  const app = document.getElementById('app');
+  app.innerHTML = '<div class="card"><div class="loading">正在加载看板数据…</div></div>';
+  try {
+    const d = await api(`/api/dashboard/overview?month=${MONTH}`);
+    let html = `<div class="stat-grid">
+      <div class="stat"><span class="label">工单总数</span><span class="num">${d.totalOrders}<span class="unit"> 张</span></span></div>
+      <div class="stat"><span class="label">派工单总数</span><span class="num">${d.totalDispatch}<span class="unit"> 张</span></span></div>
+      <div class="stat green"><span class="label">质检合格率</span><span class="num">${d.qualifiedRate}<span class="unit"> %</span></span></div>
+      <div class="stat red"><span class="label">质检缺陷率</span><span class="num">${d.defectRate}<span class="unit"> %</span></span></div>
+      <div class="stat orange"><span class="label">返工率</span><span class="num">${d.reworkRate}<span class="unit"> %</span></span></div>
+      <div class="stat"><span class="label">工资总额</span><span class="num">${money(d.totalWage)}<span class="unit"> 元</span></span></div>
+    </div>`;
+
+    html += '<div class="card"><h2>工单状态分布</h2>';
+    d.orderStatusDist.forEach(x => {
+      const pct = Math.round(x.value / d.totalOrders * 100);
+      html += `<div class="dist-row"><span style="min-width:80px"><span>${x.name}</span></span><div class="bar" style="width:${pct * 2}px"></div><span><span>${x.value} 张（${pct}%）</span></span></div>`;
+    });
+    html += '</div>';
+
+    html += '<div class="card"><h2>质检结论分布（共 ' + d.inspectionCount + ' 次检验）</h2>';
+    d.resultDist.forEach(x => {
+      const pct = Math.round(x.value / d.inspectionCount * 100);
+      html += `<div class="dist-row"><span style="min-width:80px"><span>${x.name}</span></span><div class="bar" style="width:${pct * 2}px"></div><span><span>${x.value} 次（${pct}%）</span></span></div>`;
+    });
+    html += `<p style="color:#6b7280;margin-top:12px"><span>检验总数 ${d.inspectQty} 件，合格 ${d.qualifiedQty} 件，缺陷 ${d.defectQty} 件，返工 ${d.reworkQty} 件</span></p>`;
+    html += '</div>';
+    app.innerHTML = html;
+  } catch (e) {
+    app.innerHTML = `<div class="card"><div class="error-box">加载失败：${e.message}</div></div>`;
+  }
+}
+
+/* ===== 视图：基础数据 ===== */
+async function renderBase() {
+  const app = document.getElementById('app');
+  app.innerHTML = '<div class="card"><div class="loading">正在加载基础数据…</div></div>';
+  try {
+    const [employees, prices] = await Promise.all([
+      api('/api/employee/list'),
+      api('/api/process-price/list')
+    ]);
+    let html = '<div class="card"><h2>员工信息</h2>';
+    html += buildTable([
+      { key: 'employeeNo', label: '员工编号' },
+      { key: 'employeeName', label: '姓名' },
+      { key: 'deptName', label: '所属部门' },
+      { key: 'status', label: '状态', render: r => `<span class="badge b-green">${r.status}</span>` }
+    ], employees);
+    html += '</div>';
+
+    html += '<div class="card"><h2>工序单价（规则可配置）</h2>';
+    html += buildTable([
+      { key: 'processCode', label: '工序编码' },
+      { key: 'processName', label: '工序名称' },
+      { key: 'priceType', label: '计价方式', render: r => r.priceType === 'TIME'
+          ? '<span class="badge b-orange">计时</span>' : '<span class="badge b-blue">计件</span>' },
+      { key: 'unitPrice', label: '计件单价(元)', render: r => r.priceType === 'PIECE' ? money(r.unitPrice) : '—' },
+      { key: 'hourlyPrice', label: '时薪(元/时)', render: r => r.priceType === 'TIME' ? money(r.hourlyPrice) : '—' },
+      { key: 'effectiveDate', label: '生效日期', render: r => fmtDate(r.effectiveDate) },
+      { key: 'status', label: '状态', render: r => `<span class="badge b-green">${r.status}</span>` }
+    ], prices);
+    html += '</div>';
+    app.innerHTML = html;
+  } catch (e) {
+    app.innerHTML = `<div class="card"><div class="error-box">加载失败：${e.message}</div></div>`;
+  }
+}
+
+/* ===== 视图：智能排产 ===== */
+async function renderSchedule() {
+  const app = document.getElementById('app');
+  app.innerHTML = '<div class="card"><div class="loading">正在加载工单…</div></div>';
+  try {
+    const page = await api('/workorder/page?pageNum=1&pageSize=100');
+    const orders = page.records || [];
+    let html = '<div class="card"><h2>选择工单查看排产明细</h2>';
+    html += '<div class="toolbar"><select id="orderSelect"><option value="">请选择工单</option>';
+    orders.forEach(o => {
+      html += `<option value="${o.workOrderNo}">${o.workOrderNo} | ${o.productName} | 数量 ${o.quantity}</option>`;
+    });
+    html += '</select><button id="queryBtn">查询排产</button></div>';
+    html += '<div id="scheduleResult"><p style="color:#9ca3af"><span>选择工单后点击查询，展示各工序的计划开始/结束时间与占用资源</span></p></div>';
+    html += '</div>';
+    app.innerHTML = html;
+
+    document.getElementById('queryBtn').onclick = async () => {
+      const no = document.getElementById('orderSelect').value;
+      const box = document.getElementById('scheduleResult');
+      if (!no) { box.innerHTML = '<p style="color:#cf1322"><span>请先选择工单</span></p>'; return; }
+      box.innerHTML = '<div class="loading">加载中…</div>';
+      try {
+        const details = await api(`/api/schedule/result/detail?workOrderNo=${no}`);
+        box.innerHTML = buildTable([
+          { key: 'processSeq', label: '工序序号' },
+          { key: 'processName', label: '工序名称' },
+          { key: 'resourceCode', label: '占用资源' },
+          { key: 'planStart', label: '计划开始', render: r => fmtDate(r.planStart, true) },
+          { key: 'planEnd', label: '计划结束', render: r => fmtDate(r.planEnd, true) },
+          { key: 'durationMinutes', label: '时长(分钟)' },
+          { key: 'constraintNote', label: '约束说明', render: r => r.constraintNote || '—' }
+        ], details);
+      } catch (e) {
+        box.innerHTML = `<div class="error-box">加载失败：${e.message}</div>`;
+      }
+    };
+  } catch (e) {
+    app.innerHTML = `<div class="card"><div class="error-box">加载失败：${e.message}</div></div>`;
+  }
+}
+
+/* ===== 视图：派工管理 ===== */
+async function renderDispatch() {
+  const app = document.getElementById('app');
+  app.innerHTML = '<div class="card"><div class="loading">正在加载派工数据…</div></div>';
+  try {
+    const [pending, list] = await Promise.all([
+      api('/api/dispatch/pending'),
+      api('/api/dispatch/list')
+    ]);
+    let html = '<div class="card"><h2>待派工明细（未生成派工单的排产明细）</h2>';
+    html += buildTable([
+      { key: 'workOrderNo', label: '工单号' },
+      { key: 'processSeq', label: '工序序号' },
+      { key: 'processName', label: '工序名称' },
+      { key: 'resourceCode', label: '计划资源' },
+      { key: 'durationMinutes', label: '时长(分钟)' }
+    ], pending);
+    html += '</div>';
+
+    html += '<div class="card"><h2>已派工列表</h2>';
+    html += buildTable([
+      { key: 'dispatchNo', label: '派工单号' },
+      { key: 'workOrderNo', label: '工单号' },
+      { key: 'processName', label: '工序' },
+      { key: 'employeeName', label: '派工人员' },
+      { key: 'shiftCode', label: '班次', render: r => `<span class="badge b-blue">${r.shiftCode}</span>` },
+      { key: 'planStart', label: '计划开始', render: r => fmtDate(r.planStart, true) },
+      { key: 'dispatchStatus', label: '状态', render: r => `<span class="badge b-green">${r.dispatchStatus}</span>` }
+    ], list);
+    html += '</div>';
+    app.innerHTML = html;
+  } catch (e) {
+    app.innerHTML = `<div class="card"><div class="error-box">加载失败：${e.message}</div></div>`;
+  }
+}
+
+/* ===== 视图：车间报工 ===== */
+async function renderReport() {
+  const app = document.getElementById('app');
+  app.innerHTML = '<div class="card"><div class="loading">正在加载报工数据…</div></div>';
+  try {
+    const list = await api('/api/report/list');
+    let html = '<div class="card"><h2>车间报工列表（按派工单报工）</h2>';
+    html += buildTable([
+      { key: 'reportNo', label: '报工单号' },
+      { key: 'workOrderNo', label: '工单号' },
+      { key: 'processName', label: '工序' },
+      { key: 'employeeName', label: '报工人' },
+      { key: 'qualifiedQty', label: '合格数量' },
+      { key: 'defectQty', label: '缺陷数量' },
+      { key: 'workHours', label: '工时(小时)' },
+      { key: 'shiftCode', label: '班次' },
+      { key: 'qualityStatus', label: '质量状态', render: r => statusBadge(r.qualityStatus) },
+      { key: 'reportDate', label: '报工日期', render: r => fmtDate(r.reportDate) },
+      { key: 'status', label: '审核状态', render: r => `<span class="badge b-blue">${r.status}</span>` }
+    ], list);
+    html += '</div>';
+    app.innerHTML = html;
+  } catch (e) {
+    app.innerHTML = `<div class="card"><div class="error-box">加载失败：${e.message}</div></div>`;
+  }
+}
+
+/* ===== 视图：质量检验 ===== */
+async function renderQuality() {
+  const app = document.getElementById('app');
+  app.innerHTML = '<div class="card"><div class="loading">正在加载质检数据…</div></div>';
+  try {
+    const list = await api('/api/quality/list');
+    let html = '<div class="card"><h2>质量检验记录</h2>';
+    html += buildTable([
+      { key: 'inspectionNo', label: '质检单号' },
+      { key: 'workOrderNo', label: '工单号' },
+      { key: 'processSeq', label: '工序序号' },
+      { key: 'inspectQty', label: '检验数量' },
+      { key: 'qualifiedQty', label: '合格' },
+      { key: 'defectQty', label: '缺陷' },
+      { key: 'reworkQty', label: '返工' },
+      { key: 'inspectResult', label: '检验结论', render: r => resultBadge(r.inspectResult) },
+      { key: 'inspector', label: '检验员' },
+      { key: 'inspectTime', label: '检验时间', render: r => fmtDate(r.inspectTime, true) }
+    ], list);
+    html += '</div>';
+    app.innerHTML = html;
+  } catch (e) {
+    app.innerHTML = `<div class="card"><div class="error-box">加载失败：${e.message}</div></div>`;
+  }
+}
+
+/* ===== 视图：薪资核算 ===== */
+async function renderWage() {
+  const app = document.getElementById('app');
+  app.innerHTML = '<div class="card"><div class="loading">正在加载工资数据…</div></div>';
+  try {
+    const list = await api(`/api/wage/summary?month=${MONTH}`);
+    let html = `<div class="card"><h2>${MONTH} 员工工资汇总（点击姓名查看明细）</h2>`;
+    html += buildTable([
+      { key: 'employeeNo', label: '员工编号' },
+      { key: 'employeeName', label: '姓名', render: r => `<button class="link-btn" onclick="showWageDetail('${r.employeeNo}','${r.employeeName}')">${r.employeeName}</button>` },
+      { key: 'deptName', label: '部门' },
+      { key: 'reportCount', label: '报工条数' },
+      { key: 'totalQty', label: '合格总数量' },
+      { key: 'totalWage', label: '工资总额(元)', render: r => `<b>${money(r.totalWage)}</b>` }
+    ], list);
+    const total = list.reduce((s, x) => s + Number(x.totalWage), 0);
+    html += `<p style="margin-top:14px;color:#0f4c75"><span><b>当月工资合计：${money(total)} 元，共 ${list.length} 人</b></span></p>`;
+    html += '</div>';
+    app.innerHTML = html;
+  } catch (e) {
+    app.innerHTML = `<div class="card"><div class="error-box">加载失败：${e.message}</div></div>`;
+  }
+}
+
+async function showWageDetail(no, name) {
+  const mask = document.createElement('div');
+  mask.className = 'modal-mask';
+  mask.innerHTML = '<div class="modal"><div class="loading">加载明细中…</div></div>';
+  document.body.appendChild(mask);
+  try {
+    const d = await api(`/api/wage/detail?employeeNo=${no}&month=${MONTH}`);
+    let html = '<div class="modal-head"><h3>' + name + ' ' + MONTH + ' 工资明细</h3><button class="close" onclick="this.closest(\'.modal-mask\').remove()">×</button></div>';
+    html += `<p style="color:#6b7280;margin-bottom:14px"><span>报工 ${d.reportCount} 条，合格数量 ${d.totalQty}，合计工资 <b style="color:#cf1322">${money(d.totalWage)} 元</b></span></p>`;
+    html += buildTable([
+      { key: 'workOrderNo', label: '工单号' },
+      { key: 'processName', label: '工序' },
+      { key: 'priceType', label: '计价方式', render: r => r.priceType === 'TIME'
+          ? '<span class="badge b-orange">计时</span>' : '<span class="badge b-blue">计件</span>' },
+      { key: 'qualifiedQty', label: '合格数量' },
+      { key: 'unitPrice', label: '单价/时薪', render: r => money(r.unitPrice) },
+      { key: 'amount', label: '工资金额', render: r => `<b>${money(r.amount)}</b>` },
+      { key: 'shiftCode', label: '班次' }
+    ], d.details);
+    mask.firstChild.innerHTML = html;
+  } catch (e) {
+    mask.firstChild.innerHTML = `<div class="error-box">加载失败：${e.message}</div>`;
+  }
+}
+
+/* ===== 视图：系统日志 ===== */
+function renderLog() {
+  const app = document.getElementById('app');
+  app.innerHTML = '<div class="card">'
+    + '<div class="sub-tabs"><button id="tabAccess" class="on">接口访问日志</button><button id="tabOp">安全操作日志</button></div>'
+    + '<div id="logBody"><div class="loading">加载中…</div></div>'
+    + '</div>';
+  document.getElementById('tabAccess').onclick = () => switchLog('access');
+  document.getElementById('tabOp').onclick = () => switchLog('operation');
+  loadAccessLog();
+}
+
+function switchLog(type) {
+  document.getElementById('tabAccess').classList.toggle('on', type === 'access');
+  document.getElementById('tabOp').classList.toggle('on', type === 'operation');
+  if (type === 'access') loadAccessLog(); else loadOpLog();
+}
+
+async function loadAccessLog() {
+  const box = document.getElementById('logBody');
+  box.innerHTML = '<div class="loading">加载中…</div>';
+  try {
+    const list = await api('/api/log/access');
+    box.innerHTML = buildTable([
+      { key: 'id', label: 'ID' },
+      { key: 'requestUri', label: '请求 URI' },
+      { key: 'httpMethod', label: '方法' },
+      { key: 'httpStatus', label: '状态码', render: r => r.httpStatus >= 400
+          ? `<span class="badge b-red">${r.httpStatus}</span>` : `<span class="badge b-green">${r.httpStatus}</span>` },
+      { key: 'costMs', label: '耗时(ms)', render: r => `<b>${r.costMs}</b>` },
+      { key: 'createTime', label: '访问时间', render: r => fmtDate(r.createTime, true) }
+    ], list);
+  } catch (e) {
+    box.innerHTML = `<div class="error-box">加载失败：${e.message}</div>`;
+  }
+}
+
+async function loadOpLog() {
+  const box = document.getElementById('logBody');
+  box.innerHTML = '<div class="loading">加载中…</div>';
+  try {
+    const list = await api('/api/log/operation');
+    box.innerHTML = buildTable([
+      { key: 'id', label: 'ID' },
+      { key: 'logLevel', label: '级别', render: r => levelBadge(r.logLevel) },
+      { key: 'operation', label: '操作内容' },
+      { key: 'operator', label: '操作人' },
+      { key: 'requestUri', label: '请求 URI', render: r => r.requestUri || '—' },
+      { key: 'detail', label: '详细信息', render: r => `<span style="white-space:normal">${r.detail || '—'}</span>` },
+      { key: 'createTime', label: '时间', render: r => fmtDate(r.createTime, true) }
+    ], list);
+  } catch (e) {
+    box.innerHTML = `<div class="error-box">加载失败：${e.message}</div>`;
+  }
+}
+
+/* ===== 路由 ===== */
+function route() {
+  setActiveNav();
+  const hash = (location.hash || '#/dashboard').replace('#/', '');
+  const routes = {
+    dashboard: renderDashboard,
+    base: renderBase,
+    schedule: renderSchedule,
+    dispatch: renderDispatch,
+    report: renderReport,
+    quality: renderQuality,
+    wage: renderWage,
+    log: renderLog
+  };
+  (routes[hash] || renderDashboard)();
+}
+window.addEventListener('hashchange', route);
+route();
+</script>
+</body>
+</html>
